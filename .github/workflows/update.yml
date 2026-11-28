@@ -1,0 +1,54 @@
+name: Update Irori
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+
+      - id: update
+        run: |
+          version="$(./update.sh)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - id: changes
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changes.outputs.changed == 'true'
+        run: nix flake check
+
+      - if: steps.changes.outputs.changed == 'true'
+        id: create-pull-request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/update-irori
+          delete-branch: true
+          commit-message: "chore: update irori to ${{ steps.update.outputs.version }}"
+          title: "chore: update irori to ${{ steps.update.outputs.version }}"
+          body: |
+            Updates the packaged Irori release to `${{ steps.update.outputs.version }}`.
+
+            CI builds the flake before this PR is created.
+
+      - name: Auto-merge update pull request
+        if: steps.changes.outputs.changed == 'true' && steps.create-pull-request.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.create-pull-request.outputs.pull-request-number }}
+        run: gh pr merge "$PR_NUMBER" --auto --squash
