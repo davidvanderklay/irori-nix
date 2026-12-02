@@ -1,11 +1,11 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "x86_64-linux": {
     "suffix": "",
-    "hash": "sha256-Aph5PaqL6pu+B5Zxyd/Y4DJKdB8d05ibMQmSsg0a7GI="
+    "hash": "sha256-8YNPozbSKWGHd6E4I4D2t5tCZMEz9QBkivj/mNSjYvs="
   },
   "aarch64-linux": {
     "suffix": "-arm64",
-    "hash": "sha256-6fGVlnTHLJ/C6ketsaylahZip/NJTEi2ZmqDM/xkAo8="
+    "hash": "sha256-zAzXCSeJj/sNcdsCLCfW+hKoBjvMDcHMcU8QvoVX8/0="
   }
 }
