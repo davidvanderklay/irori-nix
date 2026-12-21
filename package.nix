@@ -6,6 +6,7 @@
   fetchurl,
   autoPatchelfHook,
   wrapGAppsHook3,
+  makeWrapper,
   writeShellScriptBin,
   bubblewrap,
   umu-launcher,
@@ -98,6 +99,7 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     autoPatchelfHook
     wrapGAppsHook3
+    makeWrapper
   ];
 
   buildInputs =
@@ -119,11 +121,17 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    install -Dm755 irori irori-sign-in -t $out/bin
-    install -Dm644 irori.desktop -t $out/share/applications
-    install -Dm644 irori.svg -t $out/share/icons/hicolor/scalable/apps
+    install -Dm755 irori irori-sign-in irori-session -t $out/bin
+    install -Dm644 app.irori.Irori.desktop -t $out/share/applications
+    install -Dm644 app.irori.Irori.svg -t $out/share/icons/hicolor/scalable/apps
     install -Dm644 app.irori.Irori.metainfo.xml -t $out/share/metainfo
     install -Dm644 LICENSE -t $out/share/licenses/irori
+
+    # Inert unless added to services.displayManager.sessionPackages.
+    install -Dm644 irori-session.desktop -t $out/share/wayland-sessions
+    substituteInPlace $out/share/wayland-sessions/irori-session.desktop \
+      --replace-fail "TryExec=irori-session" "TryExec=$out/bin/irori-session" \
+      --replace-fail "Exec=irori-session" "Exec=$out/bin/irori-session"
 
     runHook postInstall
   '';
@@ -135,12 +143,19 @@ stdenv.mkDerivation {
     )
   '';
 
+  # irori-session looks up irori on PATH, which a display manager may not set.
+  postFixup = ''
+    wrapProgram $out/bin/irori-session --set-default IRORI_BIN $out/bin/irori
+  '';
+
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
     HOME=$(mktemp -d) $out/bin/irori --version | grep -F "${version}"
     runHook postInstallCheck
   '';
+
+  passthru.providedSessions = [ "irori-session" ];
 
   meta = {
     description = "A native game launcher that gathers your game libraries";
